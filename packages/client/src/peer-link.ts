@@ -44,6 +44,9 @@ export interface PeerLinkOptions {
 /** Label and id of the chat channel both sides create without negotiating it in-band. */
 const CHAT_CHANNEL = { label: "chat", init: { negotiated: true, id: 0 } } as const;
 
+/** Chat messages held for a peer whose channel is still opening; older ones beyond this are dropped. */
+const MAX_PENDING_CHAT = 50;
+
 /**
  * One remote peer of the mesh: its peer connection driven by the perfect negotiation
  * pattern, the local audio sent to it, and the chat data channel shared with it.
@@ -55,6 +58,7 @@ export class PeerLink {
   readonly #events: PeerLinkEvents;
   #makingOffer = false;
   #ignoreOffer = false;
+  #pendingChat: readonly string[] = [];
 
   constructor({ connection, polite, localStream, events }: PeerLinkOptions) {
     this.#connection = connection;
@@ -62,6 +66,7 @@ export class PeerLink {
     this.#events = events;
     this.#channel = connection.createDataChannel(CHAT_CHANNEL.label, { ...CHAT_CHANNEL.init });
     this.#channel.onmessage = (event) => this.#receiveChat(event.data);
+    this.#channel.onopen = () => this.#flushPendingChat();
     connection.onnegotiationneeded = () => {
       this.#negotiate().catch(events.failure);
     };
@@ -80,17 +85,37 @@ export class PeerLink {
     this.#handleSignal(data).catch(this.#events.failure);
   }
 
-  /** Sends encoded chat text when the channel is open; returns whether it was sent. */
+  /**
+   * Sends encoded chat text, or holds it until the channel opens when it is still connecting;
+   * returns whether it was sent or held.
+   */
   sendChat(text: string): boolean {
-    if (this.#channel.readyState !== "open") return false;
-    this.#channel.send(text);
-    return true;
+    switch (this.#channel.readyState) {
+      case "open":
+        this.#channel.send(text);
+        return true;
+      case "connecting":
+        this.#pendingChat = [...this.#pendingChat, text].slice(-MAX_PENDING_CHAT);
+        return true;
+      case "closing":
+      case "closed":
+        return false;
+      default:
+        return assertNever(this.#channel.readyState);
+    }
   }
 
   /** Closes the chat channel and the peer connection. */
   close(): void {
+    this.#pendingChat = [];
     this.#channel.close();
     this.#connection.close();
+  }
+
+  #flushPendingChat(): void {
+    const pending = this.#pendingChat;
+    this.#pendingChat = [];
+    for (const text of pending) this.#channel.send(text);
   }
 
   async #negotiate(): Promise<void> {
