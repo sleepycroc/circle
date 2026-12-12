@@ -51,7 +51,14 @@ export class FakeTransport implements SignalingTransport {
 export class FakeDataChannel implements DataChannelLike {
   readyState: RTCDataChannelState = "open";
   onmessage: EventHandler<{ readonly data: unknown }> | null = null;
+  onopen: EventHandler<unknown> | null = null;
   readonly sent: string[] = [];
+
+  /** Moves a connecting channel to open and fires its open event, as a browser does. */
+  open(): void {
+    this.readyState = "open";
+    this.onopen?.({});
+  }
 
   send(data: string): void {
     this.sent.push(data);
