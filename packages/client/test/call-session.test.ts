@@ -124,6 +124,17 @@ describe("CallSession chat", () => {
     expect(session.getState().chat.map((entry) => entry.sender.id)).toEqual([selfId]);
     expect(session.sendChat("   ")).toEqual({ ok: false, error: "empty" });
   });
+
+  test("a message sent while a peer's channel is still opening reaches it once the channel opens", async () => {
+    const { connections, session } = await joinedHarness(1);
+    const [connection] = connections;
+    if (connection === undefined) throw new Error("no connection");
+    connection.channel.readyState = "connecting";
+    session.sendChat("early");
+    expect(connection.channel.sent).toEqual([]);
+    connection.channel.open();
+    expect(connection.channel.sent.map((text) => JSON.parse(text).text)).toEqual(["early"]);
+  });
 });
 
 describe("CallSession controls", () => {

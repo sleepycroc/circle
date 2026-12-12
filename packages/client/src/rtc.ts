@@ -28,6 +28,7 @@ export interface IceCandidateLike {
 export interface DataChannelLike {
   readonly readyState: RTCDataChannelState;
   onmessage: EventHandler<{ readonly data: unknown }> | null;
+  onopen: EventHandler<unknown> | null;
   send(data: string): void;
   close(): void;
 }
