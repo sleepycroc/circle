@@ -19,10 +19,11 @@ const interfaces = {
   lo0: [nic("127.0.0.1", "IPv4", true), nic("::1", "IPv6", true)],
   en0: [nic("192.168.1.20", "IPv4", false), nic("fe80::1", "IPv6", false)],
   en1: [nic("10.0.0.5", "IPv4", false)],
+  en2: [nic("169.254.10.20", "IPv4", false)],
 };
 
 describe("reachableUrls", () => {
-  test("a wildcard bind lists localhost first, then every external IPv4 address", () => {
+  test("a wildcard bind lists localhost first, then every external non-link-local IPv4 address", () => {
     expect(reachableUrls("0.0.0.0", 8080, interfaces).map((url) => url.href)).toEqual([
       "http://localhost:8080/",
       "http://192.168.1.20:8080/",
