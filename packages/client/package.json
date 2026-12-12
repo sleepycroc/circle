@@ -1,0 +1,12 @@
+{
+  "name": "@circle/client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@circle/protocol": "workspace:*"
+  }
+}

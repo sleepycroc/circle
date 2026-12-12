@@ -12,6 +12,13 @@
         "typescript": "7.0.2",
       },
     },
+    "packages/client": {
+      "name": "@circle/client",
+      "version": "0.0.0",
+      "dependencies": {
+        "@circle/protocol": "workspace:*",
+      },
+    },
     "packages/protocol": {
       "name": "@circle/protocol",
       "version": "0.0.0",
@@ -28,6 +35,8 @@
     },
   },
   "packages": {
+    "@circle/client": ["@circle/client@workspace:packages/client"],
+
     "@circle/protocol": ["@circle/protocol@workspace:packages/protocol"],
 
     "@circle/room": ["@circle/room@workspace:packages/room"],
