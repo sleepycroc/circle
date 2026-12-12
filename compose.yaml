@@ -1,0 +1,33 @@
+# Example Compose file for self-hosting Circle. Guide: docs/deployment/docker.md
+services:
+  circle:
+    build: .
+    image: circle:latest
+    init: true
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    # environment:
+    #   CIRCLE_ROOM_CAPACITY: "6"
+    #   CIRCLE_ICE_SERVERS: '[{"urls":"stun:stun.cloudflare.com:3478"}]'
+
+  # Optional: Caddy in front of Circle for automatic HTTPS (browsers only allow the microphone on
+  # HTTPS pages). Point your domain's DNS at this host, write the Caddyfile from the guide next to
+  # this file, uncomment this service and the volumes below, and remove the `ports` of `circle`.
+  # caddy:
+  #   image: caddy:2
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #     - "443:443/udp"
+  #   volumes:
+  #     - ./Caddyfile:/etc/caddy/Caddyfile:ro
+  #     - caddy_data:/data
+  #     - caddy_config:/config
+  #   depends_on:
+  #     - circle
+
+# volumes:
+#   caddy_data:
+#   caddy_config:

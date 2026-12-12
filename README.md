@@ -36,7 +36,15 @@ bun run build:binary
 
 `dist/circle` contains the server and the web app; copy it to any machine with the same OS and CPU architecture and run it.
 
-<!-- The Docker subsection goes here (see docs/deployment/docker.md). -->
+### Docker
+
+```sh
+docker build -t circle .
+docker run -d --init --name circle --restart unless-stopped -p 8080:8080 circle
+```
+
+Open <http://localhost:8080>. Configuration, Compose, upgrades, and HTTPS with a reverse proxy:
+[docs/deployment/docker.md](docs/deployment/docker.md).
 
 ### Next steps
 
