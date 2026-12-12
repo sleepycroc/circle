@@ -100,10 +100,21 @@ export class FakePeerConnection implements PeerConnectionLike {
     return Promise.resolve();
   }
 
-  setRemoteDescription(description: RTCSessionDescriptionInit): Promise<void> {
+  #heldRemoteDescription: Promise<void> | null = null;
+
+  /** Makes the next setRemoteDescription stay pending until the returned function is called. */
+  holdNextRemoteDescription(): () => void {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.#heldRemoteDescription = promise;
+    return resolve;
+  }
+
+  async setRemoteDescription(description: RTCSessionDescriptionInit): Promise<void> {
+    const held = this.#heldRemoteDescription;
+    this.#heldRemoteDescription = null;
+    if (held !== null) await held;
     this.remoteDescriptions.push(description);
     this.signalingState = description.type === "offer" ? "have-remote-offer" : "stable";
-    return Promise.resolve();
   }
 
   addIceCandidate(candidate: RTCIceCandidateInit | null): Promise<void> {
