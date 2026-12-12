@@ -1,0 +1,84 @@
+/* Chat: heading and composer stay put while the log scrolls. */
+.chat {
+  display: flex;
+  grid-area: chat;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-block-size: 0;
+}
+
+.chat__log {
+  flex: 1 1 auto;
+  min-block-size: 8rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  scrollbar-color: var(--color-edge) transparent;
+  scrollbar-width: thin;
+}
+
+.chat__empty {
+  color: var(--color-ink-muted);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.chat__entries {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.chat-entry__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+
+.chat-entry__sender {
+  min-inline-size: 0;
+  font-weight: 600;
+}
+
+.chat-entry__time {
+  flex: none;
+  max-inline-size: 100%;
+  color: var(--color-ink-muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-entry__text {
+  white-space: pre-wrap;
+}
+
+.chat__composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+/* The field and Send share a line; a label too long for that drops Send under the field. */
+.chat__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chat__row > .field__input {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+}
+
+/*
+ * In a tall window the room is as tall as the viewport, so the log scrolls. It keeps its minimum
+ * height: when a small screen cannot fit everything, the page scrolls rather than crushing the
+ * log to a strip.
+ */
+@media (min-height: 38rem) {
+  .chat__log {
+    overflow-y: auto;
+  }
+}

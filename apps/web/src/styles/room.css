@@ -1,0 +1,166 @@
+/* Joined room: the call beside its chat when wide, stacked when narrow. */
+.room {
+  display: grid;
+  grid-template-areas:
+    "intro"
+    "people"
+    "controls"
+    "chat";
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-6);
+  inline-size: min(100%, var(--size-room));
+  margin-inline: auto;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+.room__intro {
+  display: grid;
+  grid-area: intro;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.room__status {
+  color: var(--color-ink-muted);
+}
+
+.audio-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+  color: var(--color-warning);
+}
+
+.people {
+  display: flex;
+  grid-area: people;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-block-size: 0;
+}
+
+.people__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.people__list {
+  min-block-size: 0;
+  scrollbar-color: var(--color-edge) transparent;
+  scrollbar-width: thin;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: var(--size-control);
+  padding-block: var(--space-2);
+}
+
+.person + .person {
+  border-block-start: 1px solid var(--color-line);
+}
+
+.person__name {
+  min-inline-size: 0;
+}
+
+.person__you {
+  color: var(--color-ink-muted);
+}
+
+/* The state keeps its own width beside the name, up to a share of the row it cannot exceed. */
+.person__state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  max-inline-size: 60%;
+  color: var(--color-ink-muted);
+  font-size: var(--text-small);
+}
+
+.dot {
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.dot--success {
+  color: var(--color-success);
+}
+
+.dot--warning {
+  color: var(--color-warning);
+}
+
+.dot--danger {
+  color: var(--color-danger);
+}
+
+.dot--quiet {
+  color: var(--color-edge);
+}
+
+.controls {
+  display: flex;
+  grid-area: controls;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Tall windows: the room is as tall as the viewport, so its regions scroll instead of the page. */
+@media (min-height: 38rem) {
+  body:has(.room) {
+    block-size: 100dvb;
+  }
+
+  .room {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    align-content: stretch;
+    min-block-size: 0;
+  }
+
+  .people__list {
+    max-block-size: min(12.5rem, 25dvb);
+    overflow-y: auto;
+  }
+}
+
+/* Wide: the call on the left, chat on the right. */
+@media (min-width: 48rem) {
+  .room {
+    grid-template-areas:
+      "intro chat"
+      "people chat"
+      "controls chat";
+    grid-template-columns: minmax(0, var(--size-call)) minmax(0, 1fr);
+    column-gap: var(--space-10);
+  }
+}
+
+/* Wide and tall: chat takes the full height, and the people list scrolls only when it must. */
+@media (min-width: 48rem) and (min-height: 38rem) {
+  .room {
+    grid-template-areas:
+      "intro chat"
+      "people chat"
+      "controls chat"
+      ". chat";
+    grid-template-rows: auto minmax(0, max-content) auto minmax(0, 1fr);
+  }
+
+  .people__list {
+    max-block-size: none;
+  }
+}

@@ -1,0 +1,69 @@
+/* Every value here comes from DESIGN.md; add a token there before using a new value. */
+:root {
+  color-scheme: light dark;
+
+  --color-page: #f4f4f6;
+  --color-panel: #fcfcfd;
+  --color-ink: #1b1c1f;
+  --color-ink-muted: #585b64;
+  --color-line: #dddee3;
+  --color-edge: #84878f;
+  --color-accent: #1b1c1f;
+  --color-on-accent: #fcfcfd;
+  --color-success: #17794a;
+  --color-warning: #8a5300;
+  --color-danger: #b42318;
+  --color-focus: #1f5fd6;
+
+  --wash-hover: color-mix(in srgb, var(--color-ink) 6%, var(--color-panel));
+  --wash-disabled: color-mix(in srgb, var(--color-ink) 8%, var(--color-panel));
+  --wash-active: color-mix(in srgb, var(--color-ink) 14%, var(--color-panel));
+  --wash-danger: color-mix(in srgb, var(--color-danger) 12%, var(--color-panel));
+  --accent-hover: color-mix(in srgb, var(--color-on-accent) 14%, var(--color-accent));
+  --accent-active: color-mix(in srgb, var(--color-on-accent) 26%, var(--color-accent));
+  --color-selection: color-mix(in srgb, var(--color-focus) 28%, transparent);
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", sans-serif;
+  --text-display: 2.25rem;
+  --text-title: 1.75rem;
+  --text-heading: 1.375rem;
+  --text-body: 1.0625rem;
+  --text-small: 0.9375rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  --size-control: 2.75rem;
+  --size-form: 26rem;
+  --size-call: 22rem;
+  --size-room: 64rem;
+  --size-prose: 34rem;
+
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+  --radius-full: 999px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #101113;
+    --color-panel: #18191c;
+    --color-ink: #ededf0;
+    --color-ink-muted: #a4a7b1;
+    --color-line: #2c2e33;
+    --color-edge: #757882;
+    --color-accent: #ededf0;
+    --color-on-accent: #131416;
+    --color-success: #4cc38a;
+    --color-warning: #e5b454;
+    --color-danger: #ff8f85;
+    --color-focus: #8ab4ff;
+  }
+}
