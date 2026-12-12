@@ -22,9 +22,9 @@ export const displayNameSchema = z
   .trim()
   .min(1)
   .max(MAX_DISPLAY_NAME_LENGTH)
-  .regex(/^[^\p{Cc}]+$/u)
+  .regex(/^[^\p{Cc}\p{Cf}]+$/u)
   .brand<"DisplayName">();
-/** Name a participant shows to the room: trimmed, 1-32 characters, no control characters. */
+/** Name a participant shows to the room: trimmed, 1-32 characters, no control or invisible format characters. */
 export type DisplayName = z.infer<typeof displayNameSchema>;
 
 function randomBase64Url(byteLength: number): string {

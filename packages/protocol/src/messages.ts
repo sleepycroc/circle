@@ -28,7 +28,12 @@ export const CLOSING_ERROR_CODES: ReadonlySet<ErrorCode> = new Set([
 ]);
 
 export type ClientMessage =
-  | { readonly type: "join"; readonly v: number; readonly room: RoomId; readonly name: DisplayName }
+  | {
+      readonly type: "join";
+      readonly v: typeof PROTOCOL_VERSION;
+      readonly room: RoomId;
+      readonly name: DisplayName;
+    }
   | { readonly type: "signal"; readonly to: PeerId; readonly data: SignalData }
   | { readonly type: "leave" };
 
@@ -45,6 +50,8 @@ export type ServerMessage =
   | { readonly type: "peer-left"; readonly id: PeerId }
   | { readonly type: "signal"; readonly from: PeerId; readonly data: SignalData }
   | { readonly type: "error"; readonly code: ErrorCode; readonly message: string };
+
+const joinVersionSchema = z.object({ type: z.literal("join"), v: z.number() });
 
 const rawClientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("join"), v: z.number().int(), room: z.string(), name: z.string() }),
@@ -69,12 +76,17 @@ const serverMessageSchema = z.discriminatedUnion("type", [
 
 /**
  * Parses a message a client sent to the server.
- * A join whose room id is malformed fails with `bad-room`; any other invalid input with `bad-message`.
+ * A join from another protocol version fails with `version-mismatch` (checked before the rest of
+ * its shape), a join whose room id is malformed with `bad-room`, and any other invalid input with
+ * `bad-message`.
  */
 export function parseClientMessage(
   text: string,
-): ParseResult<ClientMessage, "bad-message" | "bad-room"> {
-  const parsed = rawClientMessageSchema.safeParse(parseBoundedJson(text, MAX_MESSAGE_BYTES));
+): ParseResult<ClientMessage, "bad-message" | "bad-room" | "version-mismatch"> {
+  const json = parseBoundedJson(text, MAX_MESSAGE_BYTES);
+  const join = joinVersionSchema.safeParse(json);
+  if (join.success && join.data.v !== PROTOCOL_VERSION) return fail("version-mismatch");
+  const parsed = rawClientMessageSchema.safeParse(json);
   if (!parsed.success) return fail("bad-message");
   const message = parsed.data;
   switch (message.type) {
@@ -83,7 +95,7 @@ export function parseClientMessage(
       if (room === undefined) return fail("bad-room");
       const name = parseDisplayName(message.name);
       if (name === undefined) return fail("bad-message");
-      return ok({ type: "join", v: message.v, room, name });
+      return ok({ type: "join", v: PROTOCOL_VERSION, room, name });
     }
     case "signal":
       return ok({ type: "signal", to: message.to, data: message.data });

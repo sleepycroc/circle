@@ -6,12 +6,14 @@ import type { ParseResult } from "./result.ts";
 export const MAX_CHAT_TEXT_LENGTH = 2000;
 const MAX_CHAT_MESSAGE_BYTES = 16 * 1024;
 
-const chatMessageSchema = z.object({
-  type: z.literal("chat"),
-  id: z.string().min(1).max(64),
-  text: z.string().min(1).max(MAX_CHAT_TEXT_LENGTH),
-  sentAt: z.number().int().nonnegative(),
-});
+const chatMessageSchema = z
+  .object({
+    type: z.literal("chat"),
+    id: z.string().min(1).max(64),
+    text: z.string().min(1).max(MAX_CHAT_TEXT_LENGTH),
+    sentAt: z.number().int().nonnegative(),
+  })
+  .readonly();
 
 /** One in-room chat message, sent peer to peer over the WebRTC data channel. */
 export type ChatMessage = z.infer<typeof chatMessageSchema>;

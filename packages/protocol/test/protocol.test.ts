@@ -11,7 +11,7 @@ import {
   parseServerMessage,
   PROTOCOL_VERSION,
 } from "../src/index.ts";
-import type { DisplayName } from "../src/index.ts";
+import type { DisplayName, SignalData } from "../src/index.ts";
 
 const room = createRoomId();
 const peer = createPeerId();
@@ -47,10 +47,19 @@ describe("room ids", () => {
 
 describe("display names", () => {
   test("trims surrounding whitespace", () => {
-    expect(parseDisplayName("  Ada  ")).toBe(parseDisplayName("Ada"));
+    expect(parseDisplayName("  Ada  ")).toBe(name("Ada"));
+    expect(String(parseDisplayName("  Ada  "))).toBe("Ada");
   });
 
-  test.each(["", "   ", "x".repeat(33), "bad\u0000name", "line\nbreak"])("rejects %p", (text) => {
+  test.each([
+    "",
+    "   ",
+    "x".repeat(33),
+    "bad\u0000name",
+    "line\nbreak",
+    "zero\u200Bwidth",
+    "rtl\u202Eoverride",
+  ])("rejects %p", (text) => {
     expect(parseDisplayName(text)).toBeUndefined();
   });
 
@@ -70,6 +79,11 @@ describe("parseClientMessage", () => {
     });
   });
 
+  test("rejects a join from another protocol version as version-mismatch", () => {
+    const result = parseClientMessage(json({ type: "join", v: PROTOCOL_VERSION + 1, invite: "x" }));
+    expect(result).toEqual({ ok: false, error: "version-mismatch" });
+  });
+
   test("rejects a join with a malformed room id as bad-room", () => {
     const result = parseClientMessage(json({ type: "join", v: 1, room: "nope", name: "Ada" }));
     expect(result).toEqual({ ok: false, error: "bad-room" });
@@ -80,11 +94,34 @@ describe("parseClientMessage", () => {
     expect(result).toEqual({ ok: false, error: "bad-message" });
   });
 
-  test("accepts an offer signal and an end-of-candidates signal", () => {
-    const offer = { kind: "description", description: { type: "offer", sdp: "v=0" } };
-    expect(parseClientMessage(json({ type: "signal", to: peer, data: offer })).ok).toBe(true);
-    const end = { kind: "candidate", candidate: null };
-    expect(parseClientMessage(json({ type: "signal", to: peer, data: end })).ok).toBe(true);
+  const signals: readonly (readonly [string, SignalData])[] = [
+    ["an offer", { kind: "description", description: { type: "offer", sdp: "v=0" } }],
+    ["an answer", { kind: "description", description: { type: "answer", sdp: "v=0" } }],
+    ["a rollback without sdp", { kind: "description", description: { type: "rollback" } }],
+    [
+      "an ICE candidate",
+      {
+        kind: "candidate",
+        candidate: {
+          candidate: "candidate:1 1 udp 1 10.0.0.1 9 typ host",
+          sdpMid: "0",
+          sdpMLineIndex: 0,
+        },
+      },
+    ],
+    ["end-of-candidates", { kind: "candidate", candidate: null }],
+  ];
+
+  test.each(signals)("accepts a signal carrying %s", (_label, data) => {
+    expect(parseClientMessage(json({ type: "signal", to: peer, data }))).toEqual({
+      ok: true,
+      value: { type: "signal", to: peer, data },
+    });
+  });
+
+  test("rejects a description with an unknown type", () => {
+    const data = { kind: "description", description: { type: "hello", sdp: "v=0" } };
+    expect(parseClientMessage(json({ type: "signal", to: peer, data })).ok).toBe(false);
   });
 
   test("accepts a leave", () => {
@@ -133,6 +170,31 @@ describe("parseServerMessage", () => {
     expect(parseServerMessage(json({ type: "error", code: "teapot", message: "m" })).ok).toBe(
       false,
     );
+  });
+
+  test("rejects a welcome whose peer list holds a malformed peer", () => {
+    const self = { id: peer, name: "Ada" };
+    const peers = [{ id: "x", name: "Bo" }];
+    expect(parseServerMessage(json({ type: "welcome", v: 1, self, peers })).ok).toBe(false);
+  });
+
+  test("accepts a peer-joined and rejects one with an empty name", () => {
+    const joined = { type: "peer-joined", peer: { id: peer, name: name("Bo") } } as const;
+    expect(parseServerMessage(json(joined))).toEqual({ ok: true, value: joined });
+    const nameless = { type: "peer-joined", peer: { id: peer, name: "" } };
+    expect(parseServerMessage(json(nameless)).ok).toBe(false);
+  });
+
+  test("accepts a relayed signal and rejects one without a valid sender", () => {
+    const data: SignalData = {
+      kind: "candidate",
+      candidate: { candidate: "candidate:1 1 udp 1 10.0.0.1 9 typ host" },
+    };
+    expect(parseServerMessage(json({ type: "signal", from: peer, data }))).toEqual({
+      ok: true,
+      value: { type: "signal", from: peer, data },
+    });
+    expect(parseServerMessage(json({ type: "signal", from: "nobody", data })).ok).toBe(false);
   });
 
   test("rejects a peer-left without a valid id", () => {
