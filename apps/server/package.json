@@ -1,0 +1,17 @@
+{
+  "name": "@circle/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "bun run src/main.ts"
+  },
+  "dependencies": {
+    "@circle/protocol": "workspace:*",
+    "@circle/room": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

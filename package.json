@@ -7,6 +7,7 @@
   ],
   "type": "module",
   "scripts": {
+    "start": "bun run --cwd apps/server start",
     "lint": "oxlint --type-aware --deny-warnings",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
