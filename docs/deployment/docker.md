@@ -17,7 +17,8 @@ docker run -d --init --name circle --restart unless-stopped -p 8080:8080 circle
 so it stops at once instead of being killed after the 10-second timeout.
 
 Open `http://localhost:8080` on the same machine.
-Other devices need HTTPS: browsers only allow the microphone on `localhost` and HTTPS pages,
+Other devices need HTTPS: browsers only allow the microphone on `localhost` and HTTPS pages
+([why](remote-access.md#why-https-is-required)),
 so put a reverse proxy in front of Circle ([HTTPS](#https-with-a-reverse-proxy)).
 
 Check that it is up:
@@ -34,7 +35,8 @@ The image's `HEALTHCHECK` calls it every 30 seconds with the `bun` of the base i
 
 ## Configure
 
-The server reads these environment variables:
+The server reads these environment variables
+(details in [Configuration](../configuration.md)):
 
 | Variable               | Default                | Meaning                                                                                                                                                       |
 | ---------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,7 +63,8 @@ An invalid value stops the container at start and `docker logs circle` names the
 Only the one TCP port (`8080` by default) needs to be published.
 It carries the web app, `/healthz`, `/api/config` and the WebSocket signaling endpoint `/ws`.
 Voice travels directly between browsers (WebRTC), not through the server.
-When people on restrictive networks cannot connect, add a TURN server to `CIRCLE_ICE_SERVERS`.
+When people on restrictive networks cannot connect, add a TURN server to `CIRCLE_ICE_SERVERS`
+([STUN and TURN](../configuration.md#stun-and-turn)).
 
 ## Docker Compose
 
@@ -124,3 +127,4 @@ so it cannot be tried on `localhost`.
 Open `https://circle.example.com`.
 Another proxy (nginx, Traefik, a NAS's built-in one) works too when it forwards WebSocket upgrades
 (`Upgrade` and `Connection` headers) on `/ws`.
+For a private network or a tunnel instead of a public domain, see [Remote access](remote-access.md).
