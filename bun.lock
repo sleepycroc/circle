@@ -21,6 +21,14 @@
         "zod": "4.6.7",
       },
     },
+    "apps/web": {
+      "name": "@circle/web",
+      "version": "0.0.0",
+      "dependencies": {
+        "@circle/client": "workspace:*",
+        "@circle/protocol": "workspace:*",
+      },
+    },
     "packages/client": {
       "name": "@circle/client",
       "version": "0.0.0",
@@ -51,6 +59,8 @@
     "@circle/room": ["@circle/room@workspace:packages/room"],
 
     "@circle/server": ["@circle/server@workspace:apps/server"],
+
+    "@circle/web": ["@circle/web@workspace:apps/web"],
 
     "@oxfmt/binding-android-arm-eabi": ["@oxfmt/binding-android-arm-eabi@0.74.0", "", { "os": "android", "cpu": "arm" }, "sha512-xxQwrf5EPI5zxvuCTW8r6tzCTjPQ+h6+HqJ0iRKRy2zS1yBllt/xLVjoIyUc+FnR7g0a5g1SZv2yyDYhTItLbA=="],
 

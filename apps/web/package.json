@@ -1,0 +1,13 @@
+{
+  "name": "@circle/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build ./index.html --outdir dist --minify --public-path /"
+  },
+  "dependencies": {
+    "@circle/client": "workspace:*",
+    "@circle/protocol": "workspace:*"
+  }
+}

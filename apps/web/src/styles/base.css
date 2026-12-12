@@ -1,0 +1,183 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+}
+
+/*
+ * Long unbroken text wraps everywhere, and no grid track here is sized by its content: a track
+ * is `minmax(0, 1fr)`, so one long word can never widen the page.
+ */
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 100dvb;
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background: var(--color-selection);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* A heading takes focus when its screen appears, so reading starts there. It is not a control. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon-sprite {
+  position: absolute;
+}
+
+.icon {
+  flex: none;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.noscript {
+  padding: var(--space-6) var(--space-4);
+}
+
+.display,
+.title,
+.heading {
+  font-weight: 600;
+}
+
+.display {
+  font-size: var(--text-display);
+  line-height: 1.15;
+}
+
+.title {
+  font-size: var(--text-title);
+  line-height: 1.2;
+}
+
+.heading {
+  font-size: var(--text-heading);
+  line-height: 1.3;
+}
+
+.prose {
+  max-inline-size: var(--size-prose);
+}
+
+.hint {
+  color: var(--color-ink-muted);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.app-header {
+  padding: var(--space-2) var(--space-4);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-control);
+  border-radius: var(--radius-control);
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+/* Cover: one task centred between the header and the bottom edge. */
+.cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  padding: var(--space-6) var(--space-4) var(--space-12);
+}
+
+.cover__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  inline-size: min(100%, var(--size-prose));
+}
+
+.form {
+  gap: var(--space-3);
+  inline-size: min(100%, var(--size-form));
+}
+
+.form > .title {
+  margin-block-end: var(--space-3);
+}
+
+.form__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: var(--size-control);
+}
+
+.form__status > .hint {
+  min-inline-size: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+}
