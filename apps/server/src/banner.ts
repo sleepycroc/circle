@@ -5,6 +5,9 @@ import { renderUnicodeCompact } from "uqr";
 /** Network interfaces as `os.networkInterfaces()` reports them. */
 export type Interfaces = Readonly<Record<string, readonly NetworkInterfaceInfo[] | undefined>>;
 
+/** 169.254.0.0/16: self-assigned addresses other devices usually cannot reach. */
+const isLinkLocal = (address: string): boolean => address.startsWith("169.254.");
+
 const WILDCARD_HOSTS: ReadonlySet<string> = new Set(["0.0.0.0", "::", "[::]"]);
 
 const urlFor = (host: string, port: number): URL =>
@@ -12,7 +15,8 @@ const urlFor = (host: string, port: number): URL =>
 
 /**
  * URLs where this machine serves Circle. A wildcard bind lists `localhost` first, then every
- * external IPv4 address (the ones other devices on the LAN can open); a specific host lists itself.
+ * external IPv4 address except self-assigned link-local ones (the ones other devices on the LAN can
+ * open); a specific host lists itself.
  */
 export function reachableUrls(
   host: string,
@@ -22,7 +26,7 @@ export function reachableUrls(
   if (!WILDCARD_HOSTS.has(host)) return [urlFor(host, port)];
   const lan = Object.values(interfaces)
     .flatMap((entries) => entries ?? [])
-    .filter((entry) => entry.family === "IPv4" && !entry.internal)
+    .filter((entry) => entry.family === "IPv4" && !entry.internal && !isLinkLocal(entry.address))
     .map((entry) => urlFor(entry.address, port));
   return [urlFor("localhost", port), ...lan];
 }
