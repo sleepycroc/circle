@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import { createRoomId } from "@circle/protocol";
+import { createRoomId, MAX_MESSAGE_BYTES } from "@circle/protocol";
 import { POLICY_VIOLATION_CLOSE_CODE } from "@circle/room";
 import { UNSUPPORTED_DATA_CLOSE_CODE } from "../src/index.ts";
 import { displayName, SIGNAL_DATA, startTestServer, TestClient } from "./support.ts";
@@ -80,5 +80,15 @@ describe("signaling over /ws", () => {
     const client = await connect();
     client.send(new Uint8Array([1, 2, 3]));
     expect((await client.closed()).code).toBe(UNSUPPORTED_DATA_CLOSE_CODE);
+  });
+
+  test("a message at the size limit is processed; one byte over closes the socket", async () => {
+    const atLimit = await connect();
+    atLimit.send("x".repeat(MAX_MESSAGE_BYTES));
+    expect(await atLimit.next()).toMatchObject({ type: "error", code: "bad-message" });
+
+    const overLimit = await connect();
+    overLimit.send("x".repeat(MAX_MESSAGE_BYTES + 1));
+    expect((await overLimit.closed()).wasClean).toBe(false);
   });
 });

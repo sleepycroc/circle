@@ -8,6 +8,7 @@
   "type": "module",
   "scripts": {
     "start": "bun run --cwd apps/server start",
+    "build:binary": "bun build --compile --minify ./apps/server/src/main.ts --outfile dist/circle",
     "lint": "oxlint --type-aware --deny-warnings",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",

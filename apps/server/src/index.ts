@@ -1,4 +1,4 @@
-export { startServer } from "./app.ts";
+export { ServerStartError, startServer } from "./app.ts";
 export type { ServerHandle } from "./app.ts";
 export {
   ConfigError,
