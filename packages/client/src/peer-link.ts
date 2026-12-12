@@ -59,6 +59,7 @@ export class PeerLink {
   #makingOffer = false;
   #ignoreOffer = false;
   #pendingChat: readonly string[] = [];
+  #work: Promise<void> = Promise.resolve();
 
   constructor({ connection, polite, localStream, events }: PeerLinkOptions) {
     this.#connection = connection;
@@ -67,9 +68,7 @@ export class PeerLink {
     this.#channel = connection.createDataChannel(CHAT_CHANNEL.label, { ...CHAT_CHANNEL.init });
     this.#channel.onmessage = (event) => this.#receiveChat(event.data);
     this.#channel.onopen = () => this.#flushPendingChat();
-    connection.onnegotiationneeded = () => {
-      this.#negotiate().catch(events.failure);
-    };
+    connection.onnegotiationneeded = () => this.#enqueue(() => this.#negotiate());
     connection.onicecandidate = (event) =>
       events.signal({ kind: "candidate", candidate: copyCandidate(event.candidate) });
     connection.onconnectionstatechange = () => events.connectionState(connection.connectionState);
@@ -82,7 +81,7 @@ export class PeerLink {
 
   /** Applies a negotiation payload the remote peer sent. */
   receive(data: SignalData): void {
-    this.#handleSignal(data).catch(this.#events.failure);
+    this.#enqueue(() => this.#handleSignal(data));
   }
 
   /**
@@ -110,6 +109,15 @@ export class PeerLink {
     this.#pendingChat = [];
     this.#channel.close();
     this.#connection.close();
+  }
+
+  /**
+   * Runs negotiation steps one at a time, in arrival order. Interleaving them lets a remote
+   * offer be applied while a local offer is half made, or a candidate be added before the
+   * description it belongs to, which leaves both sides stable with ICE never starting.
+   */
+  #enqueue(task: () => Promise<void>): void {
+    this.#work = this.#work.then(task).catch(this.#events.failure);
   }
 
   #flushPendingChat(): void {

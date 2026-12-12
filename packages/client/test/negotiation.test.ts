@@ -66,6 +66,22 @@ describe("perfect negotiation", () => {
     expect(connection.signalingState).toBe("have-local-offer");
   });
 
+  test("a candidate that arrives while the offer is still being applied waits for it", async () => {
+    const { connection, remoteId, transport } = await pairHarness(false);
+    const release = connection.holdNextRemoteDescription();
+    const candidate = { candidate: "candidate:1 1 udp 1 10.0.0.1 9 typ host", sdpMid: "0" };
+    transport.deliver({ type: "signal", from: remoteId, data: remoteOffer });
+    transport.deliver({ type: "signal", from: remoteId, data: { kind: "candidate", candidate } });
+    await settle();
+    expect(connection.candidates).toEqual([]);
+    release();
+    await settle();
+    expect(connection.remoteDescriptions).toEqual([{ type: "offer", sdp: "remote" }]);
+    expect(connection.candidates).toEqual([
+      expect.objectContaining({ candidate: candidate.candidate }),
+    ]);
+  });
+
   test("the polite side accepts a colliding offer and answers it", async () => {
     const { connection, remoteId, transport } = await pairHarness(true);
     connection.onnegotiationneeded?.(undefined);
