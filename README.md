@@ -15,6 +15,31 @@ Rooms hold up to 10 people by default, which suits a mesh where everyone sends a
 
 ## Quick start
 
+### Download a release
+
+Each [release](https://github.com/sleepycroc/circle/releases) has a single executable per platform,
+with the server and the web app built in, and a `SHA256SUMS` file:
+
+| Platform              | File                               |
+| --------------------- | ---------------------------------- |
+| Linux x64             | `circle-<version>-linux-x64`       |
+| Linux arm64           | `circle-<version>-linux-arm64`     |
+| macOS (Apple silicon) | `circle-<version>-darwin-arm64`    |
+| macOS (Intel)         | `circle-<version>-darwin-x64`      |
+| Windows x64           | `circle-<version>-windows-x64.exe` |
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS   # optional; on macOS: shasum -a 256 --check --ignore-missing SHA256SUMS
+chmod +x circle-1.0.0-linux-x64
+./circle-1.0.0-linux-x64
+```
+
+The executables are not signed. On macOS, Gatekeeper blocks a downloaded executable until you remove the quarantine flag:
+
+```sh
+xattr -d com.apple.quarantine circle-1.0.0-darwin-arm64
+```
+
 ### From source
 
 Requires [Bun](https://bun.com) 1.4.2.
@@ -37,6 +62,14 @@ bun run build:binary
 `dist/circle` contains the server and the web app; copy it to any machine with the same OS and CPU architecture and run it.
 
 ### Docker
+
+Each release publishes an image for `linux/amd64` and `linux/arm64`:
+
+```sh
+docker run -d --name circle --restart unless-stopped -p 8080:8080 ghcr.io/sleepycroc/circle:latest
+```
+
+Or build it from a clone:
 
 ```sh
 docker build -t circle .
@@ -76,6 +109,7 @@ bun run start          # run the server with the web app
 bun run check          # lint, format check, typecheck, tests
 bun run fmt            # format files
 bun run build:binary   # build dist/circle
+bun run build:release 1.0.0   # build the release executables and SHA256SUMS into dist/
 ```
 
 ### Project layout
