@@ -52,6 +52,7 @@ export class FakeDataChannel implements DataChannelLike {
   readyState: RTCDataChannelState = "open";
   onmessage: EventHandler<{ readonly data: unknown }> | null = null;
   onopen: EventHandler<unknown> | null = null;
+  onclose: EventHandler<unknown> | null = null;
   readonly sent: string[] = [];
 
   /** Moves a connecting channel to open and fires its open event, as a browser does. */
@@ -66,6 +67,12 @@ export class FakeDataChannel implements DataChannelLike {
 
   close(): void {
     this.readyState = "closed";
+  }
+
+  /** Closes the channel from the remote side and fires its close event, as a browser does. */
+  closeRemotely(): void {
+    this.readyState = "closed";
+    this.onclose?.({});
   }
 
   receive(data: unknown): void {
@@ -117,7 +124,17 @@ export class FakePeerConnection implements PeerConnectionLike {
     this.signalingState = description.type === "offer" ? "have-remote-offer" : "stable";
   }
 
+  #candidateError: Error | null = null;
+
+  /** Makes the next addIceCandidate reject with `error`. */
+  failNextCandidate(error: Error): void {
+    this.#candidateError = error;
+  }
+
   addIceCandidate(candidate: RTCIceCandidateInit | null): Promise<void> {
+    const error = this.#candidateError;
+    this.#candidateError = null;
+    if (error !== null) return Promise.reject(error);
     this.candidates.push(candidate);
     return Promise.resolve();
   }

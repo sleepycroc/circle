@@ -102,7 +102,7 @@ An adapter owns the transport and drives a `RoomRegistry`:
 3. Pass every incoming text frame to `registry.handleMessage(connection, text)`. Parsing and validation happen inside.
 4. When the transport closes, for any reason, call `registry.handleClose(connection)` once.
 
-`apps/server/src/socket.ts` is the Bun version of this in about 70 lines.
+`apps/server/src/socket.ts` is the Bun version of this.
 Another runtime, such as a Node.js `ws` server, Deno, or a serverless WebSocket platform, plugs in the same way.
 State lives in memory in one `RoomRegistry`, so every member of a room must reach the same instance.
 On a platform that spreads connections across many instances, route each room to a single instance

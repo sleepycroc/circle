@@ -4,9 +4,34 @@ The image runs the Circle server as a single executable with the web app embedde
 It listens on port 8080, runs as a non-root user (UID 65532), and keeps no data:
 rooms live in memory and end when the server stops, so there is nothing to back up or mount.
 
-Commands below run from a clone of this repository.
+## Use a published image
+
+Each release publishes `ghcr.io/sleepycroc/circle` for `linux/amd64` and `linux/arm64`,
+tagged with the version without the leading `v` (for example `1.0.0`) and `latest` for the newest release:
+
+```sh
+docker pull ghcr.io/sleepycroc/circle:latest
+docker run -d --name circle --restart unless-stopped -p 8080:8080 ghcr.io/sleepycroc/circle:latest
+```
+
+Pin a version tag such as `ghcr.io/sleepycroc/circle:1.0.0` to choose when you upgrade.
+The rest of this guide uses an image built from a clone; with a published image,
+put its name where the commands say `circle` as the image (the last argument of `docker run`),
+and in `compose.yaml` replace `build: .` and `image: circle:latest` with `image: ghcr.io/sleepycroc/circle:latest`.
+
+To upgrade a published image, pull the new tag and replace the container:
+
+```sh
+docker pull ghcr.io/sleepycroc/circle:latest
+docker rm -f circle
+docker run -d --name circle --restart unless-stopped -p 8080:8080 ghcr.io/sleepycroc/circle:latest
+```
+
+With Compose: `docker compose pull && docker compose up -d`.
 
 ## Build and run
+
+Commands in this section and below run from a clone of this repository.
 
 ```sh
 docker build -t circle .
