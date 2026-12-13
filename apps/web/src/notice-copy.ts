@@ -49,6 +49,13 @@ export const JOIN_TIMEOUT_NOTICE: NoticeCopy = {
   fix: RETRY,
 };
 
+/** Shown when the call ends on an error Circle did not expect; reloading starts it clean. */
+export const UNEXPECTED_ERROR_NOTICE: NoticeCopy = {
+  title: "Something went wrong",
+  body: "Circle hit an unexpected problem and left the room. Reload the page to join again.",
+  fix: { kind: "reload", label: "Reload" },
+};
+
 /** Explains a microphone refusal: the cause, how to allow it, and the secure-page rule. */
 export function describeMicProblem(problem: MicProblem): NoticeCopy {
   switch (problem) {

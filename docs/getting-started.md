@@ -77,7 +77,7 @@ See [STUN and TURN](configuration.md#stun-and-turn).
 The browser couldn't load `/api/config` or open the WebSocket at `/ws`.
 Check that the server is running and, behind a proxy, that the proxy forwards WebSocket upgrades.
 
-### "The room is full"
+### "This room is full"
 
 A room holds 10 people by default. Raise `CIRCLE_ROOM_CAPACITY` (see [Configuration](configuration.md)).
 Every person sends audio to every other person, so larger rooms need more upload bandwidth per person.

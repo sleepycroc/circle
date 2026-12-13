@@ -14,6 +14,7 @@ import {
   describeMicProblem,
   JOIN_TIMEOUT_NOTICE,
   LEFT_NOTICE,
+  UNEXPECTED_ERROR_NOTICE,
 } from "./notice-copy.ts";
 import type { NoticeCopy, NoticeFix } from "./notice-copy.ts";
 import { fixAction, homeAction, renderNotice } from "./notice-view.ts";
@@ -98,12 +99,23 @@ export class RoomPage {
     }
     saveName(localStore, check.name);
     this.#name = check.name;
-    void this.#join(check.name);
+    this.#beginJoin(check.name);
   }
 
-  async #join(displayName: DisplayName): Promise<void> {
+  /**
+   * Expected join failures come back as results and end on their own notices; anything that
+   * still rejects is unexpected, and is shown unless the person already cancelled the attempt.
+   */
+  #beginJoin(displayName: DisplayName): void {
     const attempt = new AbortController();
     this.#attempt = attempt;
+    this.#join(displayName, attempt).catch((error: unknown) => {
+      if (attempt.signal.aborted) reportError(error);
+      else this.#fail(error);
+    });
+  }
+
+  async #join(displayName: DisplayName, attempt: AbortController): Promise<void> {
     const prepared = await prepareCall({
       roomId: this.#options.roomId,
       displayName,
@@ -134,12 +146,18 @@ export class RoomPage {
   }
 
   #start(session: CallSession, stream: MediaStream): void {
-    const audio = createAudioPlayback((blocked) => this.#screen?.setAudioBlocked(blocked));
+    const audio = createAudioPlayback({
+      onBlockedChange: (blocked) => this.#screen?.setAudioBlocked(blocked),
+      onError: (error) => this.#fail(error),
+    });
     const deadline = setTimeout(() => this.#finish(JOIN_TIMEOUT_NOTICE), JOIN_DEADLINE_MS);
     const unsubscribe = session.subscribe((state) => this.#onState(state));
     this.#call = { session, stream, audio, unsubscribe, deadline };
     exposeSession(session);
-    void session.join();
+    session.join().catch((error: unknown) => {
+      if (this.#call?.session === session) this.#fail(error);
+      else reportError(error);
+    });
   }
 
   #onState(state: CallState): void {
@@ -189,6 +207,13 @@ export class RoomPage {
   #finish(copy: NoticeCopy): void {
     this.#releaseCall();
     this.#showNotice(copy);
+  }
+
+  /** Reports an unexpected error and ends whatever was in progress on a notice that says so. */
+  #fail(error: unknown): void {
+    reportError(error);
+    this.#abortAttempt();
+    this.#finish(UNEXPECTED_ERROR_NOTICE);
   }
 
   #cancel(): void {
@@ -242,6 +267,6 @@ export class RoomPage {
 
   #rejoin(): void {
     this.#showPrejoin(true);
-    if (this.#name !== undefined) void this.#join(this.#name);
+    if (this.#name !== undefined) this.#beginJoin(this.#name);
   }
 }
