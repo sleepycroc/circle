@@ -73,7 +73,7 @@ Or build it from a clone:
 
 ```sh
 docker build -t circle .
-docker run -d --init --name circle --restart unless-stopped -p 8080:8080 circle
+docker run -d --name circle --restart unless-stopped -p 8080:8080 circle
 ```
 
 Open <http://localhost:8080>. Configuration, Compose, upgrades, and HTTPS with a reverse proxy:
