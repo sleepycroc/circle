@@ -56,7 +56,6 @@ export class PeerLink {
   readonly #channel: DataChannelLike;
   readonly #polite: boolean;
   readonly #events: PeerLinkEvents;
-  #makingOffer = false;
   #ignoreOffer = false;
   #pendingChat: readonly string[] = [];
   #work: Promise<void> = Promise.resolve();
@@ -68,6 +67,10 @@ export class PeerLink {
     this.#channel = connection.createDataChannel(CHAT_CHANNEL.label, { ...CHAT_CHANNEL.init });
     this.#channel.onmessage = (event) => this.#receiveChat(event.data);
     this.#channel.onopen = () => this.#flushPendingChat();
+    // A channel that closes before it opens never sends what it held.
+    this.#channel.onclose = () => {
+      this.#pendingChat = [];
+    };
     connection.onnegotiationneeded = () => this.#enqueue(() => this.#negotiate());
     connection.onicecandidate = (event) =>
       events.signal({ kind: "candidate", candidate: copyCandidate(event.candidate) });
@@ -115,9 +118,19 @@ export class PeerLink {
    * Runs negotiation steps one at a time, in arrival order. Interleaving them lets a remote
    * offer be applied while a local offer is half made, or a candidate be added before the
    * description it belongs to, which leaves both sides stable with ICE never starting.
+   * A failing step is reported and the queue moves on to the next one.
    */
   #enqueue(task: () => Promise<void>): void {
-    this.#work = this.#work.then(task).catch(this.#events.failure);
+    this.#work = this.#work.then(task).catch((error: unknown) => this.#reportFailure(error));
+  }
+
+  /** Reports a failed step; a throwing handler is reported globally so it cannot stall the queue. */
+  #reportFailure(error: unknown): void {
+    try {
+      this.#events.failure(error);
+    } catch (handlerError) {
+      reportError(handlerError);
+    }
   }
 
   #flushPendingChat(): void {
@@ -127,13 +140,8 @@ export class PeerLink {
   }
 
   async #negotiate(): Promise<void> {
-    this.#makingOffer = true;
-    try {
-      await this.#connection.setLocalDescription();
-      this.#sendLocalDescription();
-    } finally {
-      this.#makingOffer = false;
-    }
+    await this.#connection.setLocalDescription();
+    this.#sendLocalDescription();
   }
 
   async #handleSignal(data: SignalData): Promise<void> {
@@ -149,8 +157,9 @@ export class PeerLink {
 
   async #handleDescription(description: RemoteDescription): Promise<void> {
     const isOffer = description.type === "offer";
-    const collision =
-      isOffer && (this.#makingOffer || this.#connection.signalingState !== "stable");
+    // Steps run one at a time, so a local offer is never half made here: any offer of ours
+    // in flight shows up as a non-stable signaling state.
+    const collision = isOffer && this.#connection.signalingState !== "stable";
     this.#ignoreOffer = !this.#polite && collision;
     if (this.#ignoreOffer) return;
     await this.#connection.setRemoteDescription(
