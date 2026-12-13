@@ -35,11 +35,11 @@ Commands in this section and below run from a clone of this repository.
 
 ```sh
 docker build -t circle .
-docker run -d --init --name circle --restart unless-stopped -p 8080:8080 circle
+docker run -d --name circle --restart unless-stopped -p 8080:8080 circle
 ```
 
-`--init` runs a small init process that forwards `docker stop` to the server,
-so it stops at once instead of being killed after the 10-second timeout.
+The server handles `docker stop` (SIGTERM) itself: it closes connections and exits within a second.
+`--init` is not needed; add it only if you want Docker's init process in front of the server.
 
 Open `http://localhost:8080` on the same machine.
 Other devices need HTTPS: browsers only allow the microphone on `localhost` and HTTPS pages
@@ -74,7 +74,7 @@ Pass them with `-e`; when you change `PORT`, publish the same port:
 
 ```sh
 docker rm -f circle
-docker run -d --init --name circle --restart unless-stopped -p 9000:9000 \
+docker run -d --name circle --restart unless-stopped -p 9000:9000 \
   -e PORT=9000 \
   -e CIRCLE_ROOM_CAPACITY=4 \
   -e 'CIRCLE_ICE_SERVERS=[{"urls":"stun:stun.cloudflare.com:3478"}]' \
@@ -93,7 +93,7 @@ When people on restrictive networks cannot connect, add a TURN server to `CIRCLE
 
 ## Docker Compose
 
-[`compose.yaml`](../../compose.yaml) builds the image and runs it on port 8080 with `init: true` and `restart: unless-stopped`:
+[`compose.yaml`](../../compose.yaml) builds the image and runs it on port 8080 with `restart: unless-stopped`:
 
 ```sh
 docker compose up -d --build
@@ -119,7 +119,7 @@ Without Compose:
 git pull
 docker build -t circle .
 docker rm -f circle
-docker run -d --init --name circle --restart unless-stopped -p 8080:8080 circle
+docker run -d --name circle --restart unless-stopped -p 8080:8080 circle
 ```
 
 Remove old untagged images afterwards with `docker image prune`.
