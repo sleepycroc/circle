@@ -27,6 +27,14 @@ describe("serving the web app", () => {
     expect((await get(script ?? "/missing")).status).toBe(200);
   });
 
+  test("the page is served behind a proxy or tunnel whose Host is not localhost", async () => {
+    const response = await fetch(new URL(`/r/${createRoomId()}`, server.url), {
+      headers: { Host: "circle-demo.trycloudflare.com" },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('id="app"');
+  });
+
   test("the signaling API still answers next to the page", async () => {
     expect((await get("/healthz")).status).toBe(200);
     expect((await get("/r/a/b")).status).toBe(404);

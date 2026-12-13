@@ -32,6 +32,12 @@ export function startServer(config: Config, page?: HTMLBundle): ServerHandle {
     server = Bun.serve({
       hostname: config.host,
       port: config.port,
+      // Production serving even under `bun run start`: Bun's development mode rejects a page
+      // request whose Host is not localhost, which breaks every reverse proxy and tunnel.
+      development: false,
+      // Production mode would otherwise share the port with another Circle server, splitting
+      // rooms between them; a second server must fail with EADDRINUSE instead.
+      reusePort: false,
       routes: {
         "/": page ?? false,
         "/r/:roomId": page ?? false,
