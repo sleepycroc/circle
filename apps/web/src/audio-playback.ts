@@ -1,5 +1,6 @@
 import type { Participant } from "@circle/client";
 import type { PeerId } from "@circle/protocol";
+import { assertNever } from "./assert-never.ts";
 import { el } from "./dom.ts";
 
 /** Plays every participant's audio, one `<audio>` element per peer. */
@@ -14,11 +15,31 @@ export interface AudioPlayback {
   dispose(): void;
 }
 
-/**
- * Creates the playback for one call. `onBlockedChange` reports whether the browser is refusing
- * to play audio until the person interacts with the page.
- */
-export function createAudioPlayback(onBlockedChange: (blocked: boolean) => void): AudioPlayback {
+/** How the playback reports to the page that shows it. */
+export interface AudioPlaybackEvents {
+  /** Whether the browser is refusing to play audio until the person interacts with the page. */
+  readonly onBlockedChange: (blocked: boolean) => void;
+  /** Playback failed for a reason the page cannot fix by asking for a click. */
+  readonly onError: (error: unknown) => void;
+}
+
+/** Why `play()` was refused: autoplay blocked, playback interrupted, or something unexpected. */
+export type PlayFailure = "blocked" | "interrupted" | "unexpected";
+
+/** Classifies an error `HTMLMediaElement.play()` rejected with. */
+export function classifyPlayError(error: unknown): PlayFailure {
+  if (!(error instanceof DOMException)) return "unexpected";
+  if (error.name === "NotAllowedError") return "blocked";
+  // AbortError: the element was removed or given another stream before playback began.
+  if (error.name === "AbortError") return "interrupted";
+  return "unexpected";
+}
+
+/** Creates the playback for one call. */
+export function createAudioPlayback({
+  onBlockedChange,
+  onError,
+}: AudioPlaybackEvents): AudioPlayback {
   const element = el("div", { attrs: { hidden: "" } });
   const players = new Map<PeerId, HTMLAudioElement>();
   let blocked = false;
@@ -33,13 +54,19 @@ export function createAudioPlayback(onBlockedChange: (blocked: boolean) => void)
     try {
       await audio.play();
     } catch (error) {
-      if (!(error instanceof DOMException)) throw error;
-      if (error.name === "NotAllowedError") {
-        setBlocked(true);
-        return;
+      const failure = classifyPlayError(error);
+      switch (failure) {
+        case "blocked":
+          setBlocked(true);
+          return;
+        case "interrupted":
+          return;
+        case "unexpected":
+          onError(error);
+          return;
+        default:
+          assertNever(failure);
       }
-      // AbortError: the element was removed or given another stream before playback began.
-      if (error.name !== "AbortError") throw error;
     }
   }
 
