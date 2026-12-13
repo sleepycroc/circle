@@ -38,7 +38,12 @@ async function startEntry() {
       output += decoder.decode(value);
     }
   })();
-  await within(started, "the server banner");
+  try {
+    await within(started, "the server banner");
+  } catch (error) {
+    child.kill("SIGKILL");
+    throw error;
+  }
   reader.releaseLock();
   return child;
 }
@@ -46,8 +51,12 @@ async function startEntry() {
 describe("shutdown", () => {
   test.each(["SIGTERM", "SIGINT"] as const)("%s stops the server and exits 0", async (signal) => {
     const child = await startEntry();
-    child.kill(signal);
-    expect(await within(child.exited, `exit after ${signal}`)).toBe(0);
-    expect(child.signalCode).toBeNull();
+    try {
+      child.kill(signal);
+      expect(await within(child.exited, `exit after ${signal}`)).toBe(0);
+      expect(child.signalCode).toBeNull();
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+    }
   });
 });

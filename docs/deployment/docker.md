@@ -39,7 +39,8 @@ docker run -d --name circle --restart unless-stopped -p 8080:8080 circle
 ```
 
 The server handles `docker stop` (SIGTERM) itself: it closes connections and exits within a second.
-`--init` is not needed; add it only if you want Docker's init process in front of the server.
+`--init` is not needed. You can still add it: Docker's init process also reaps zombie processes,
+which Circle does not create, so it changes nothing today.
 
 Open `http://localhost:8080` on the same machine.
 Other devices need HTTPS: browsers only allow the microphone on `localhost` and HTTPS pages
